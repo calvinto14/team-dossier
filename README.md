@@ -1,0 +1,17 @@
+# team-dossier
+
+An eve agent that turns one job description into a cited public brief.
+
+It hunts the company site, the company's own job posts, the company's code org, and talks whose speakers are named as employees. Claims stay in a ledger. A quote has to appear on the stored page. A technology or responsibility with no page becomes an unknown. Recaps, fan repos, and unaffiliated blogs do not count.
+
+The brief opens with whether the public record is worth reading. Then it answers a new engineer: the mission, why the work matters, and the path from the moment the work exists to the moment a customer is done. A missing step stays on that path. A guess is labeled. The people table uses the title and date the page actually gives.
+
+## Run
+
+```bash
+npm run fixtures
+eve eval
+eve dev
+```
+
+`eve dev` needs an AI Gateway login. The fixture eval checks the ledger gates without calling a model.
