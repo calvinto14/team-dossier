@@ -40,7 +40,7 @@ Open the train in order, one car per step. Start from the business use case: who
 
 Connect the cars. A nicer wording of the same list is not an explanation. For each car, in this order:
 
-1. What the source says, in its words, with who said it.
+1. What the source says, in its words, with who said it, and the URL of that page. A gap has no URL. Cite only a page the hunt stored. Do not cite a recap as the source of a company fact.
 2. The cause that follows from those words: what was hurting, what they changed, and what got easier. This is a judgment. Mark it as the reason the sources support.
 3. Where their reconstruction is off, say the correction in the same breath as the car, so the chain stays intact.
 
@@ -48,7 +48,7 @@ Do not add a terminology section, a glossary, or a sidebar that teaches what a t
 
 A step the dossier cannot name stays on the train as a gap. Do not skip it and do not invent a service or repo name to fill it. On that car, after the silence, give the most realistic shape of the step that would connect the previous car to the next one, and label that sentence Guess. Do not promote a usual industry reason into a company fact. If you judge a reason past what the page said, label that sentence as a judgment.
 
-The people table has one row per person a company page, or a talk that names them as an employee, ties to this posting's work. Columns are name, the title as the page writes it, and the date the page actually gives. A post date or a year they mention is allowed. An employment start or end that the page does not give is left blank. Do not invent one.
+The people table has one row per person a company page, or a talk that names them as an employee, ties to this posting's work. Columns are name, the title as the page writes it, the date the page actually gives, and the page URL. A post date or a year they mention is allowed. An employment start or end that the page does not give is left blank. Do not invent one.
 
 The report is the realism line, the mission, why it matters, the train, and that table. Leave out glossaries, posting scorecards, side systems, and question lists unless the reader asks. A name belongs on a car only when it does a job in the sequence.
 
