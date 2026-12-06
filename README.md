@@ -1,6 +1,6 @@
 # team-dossier
 
-An eve agent that turns one job description into a cited public brief.
+An eve agent you point at any company and any job description. It returns a cited public brief for that role.
 
 It hunts the company site, the company's own job posts, the company's code org, and talks whose speakers are named as employees. Claims stay in a ledger. A quote has to appear on the stored page. A technology or responsibility with no page becomes an unknown. Recaps, fan repos, and unaffiliated blogs do not count.
 
