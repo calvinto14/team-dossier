@@ -1,10 +1,10 @@
-# team-dossier
+# First Week
 
-An eve agent you point at any company and any job description. It returns a cited public brief for that role.
+A briefing for a new engineer, built from one job description.
 
-It hunts the company site, sibling engineering postings, talks and their transcripts, and, for a regulated firm, order-handling policies and exchange settlements. Claims stay in a ledger. A quote has to appear on the stored page. A technology named only on the requisition stays a wish. A settlement about one desk stays on that desk.
+It reads the company site, the other engineering postings, talks and their transcripts, and, for a regulated firm, order-handling policies and exchange settlements. A quote has to appear on the stored page. A tool named only on the job post stays a wish. A fact about one desk stays on that desk. Two pages that disagree are both shown, with their dates.
 
-The brief is for a new engineer on the team. Short sentences. The business first, then the system. A talk without its transcript is marked incomplete. No script for what to say.
+The brief explains the business once, then the system, in short sentences. A term is explained the first time it appears. A talk stored without its transcript is marked incomplete. There is no script for what to say in an interview.
 
 ## Run
 
@@ -14,8 +14,6 @@ eve eval
 eve dev
 ```
 
-`eve dev` needs an AI Gateway login. The fixture eval checks the ledger gates without calling a model.
+`eve dev` needs an AI Gateway login. The fixture check runs without a model.
 
-## Sample
-
-`samples/riot/` is the worked Riot Games brief: `dossier.json` and `riot-first-day.canvas.tsx`. Live hunts stay in `data/` and are not saved with the project. To open the brief beside chat on another machine, copy `riot-first-day.canvas.tsx` into that workspace's `canvases` folder.
+Live hunts stay in `data/` and are not saved with the project. `samples/riot/` is an older worked example.

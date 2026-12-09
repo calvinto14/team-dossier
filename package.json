@@ -1,5 +1,5 @@
 {
-  "name": "team-dossier",
+  "name": "first-week",
   "version": "0.0.0",
   "type": "module",
   "imports": {
@@ -28,5 +28,4 @@
   "engines": {
     "node": "26.x"
   }
-
 }
