@@ -15,3 +15,7 @@ eve dev
 ```
 
 `eve dev` needs an AI Gateway login. The fixture eval checks the ledger gates without calling a model.
+
+## Sample
+
+`samples/riot/` is the worked Riot Games brief: `dossier.json` and `riot-first-day.canvas.tsx`. Live hunts stay in `data/` and are not saved with the project. To open the brief beside chat on another machine, copy `riot-first-day.canvas.tsx` into that workspace's `canvases` folder.
