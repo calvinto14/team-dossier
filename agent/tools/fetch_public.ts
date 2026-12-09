@@ -5,14 +5,15 @@ import { requireDossier, saveDossier } from "../lib/store.ts";
 import { companyMentioned, fetchPublicPage } from "../lib/web.ts";
 
 export default defineTool({
-  description: "Fetch one public page, store its text, and count it against the 25-page budget. Does not open LinkedIn.",
+  description: "Fetch one public page, store its text, and count it against the 25-page budget. Does not open LinkedIn. Pass sourceClass: primary for this team, sibling for the same org and a different team, consumer for a team that uses the platform, pointer for a page whose only job is an official URL, reject for a vendor or a different product, posting for a requisition.",
   inputSchema: z.object({
     company: z.string().min(2),
     role: z.string().min(2),
     url: z.string().url(),
     type: z.enum(["docs", "repo", "posting", "talk", "paper", "other"]),
+    sourceClass: z.enum(["primary", "sibling", "consumer", "pointer", "reject", "posting"]).optional(),
   }),
-  async execute({ company, role, url, type }) {
+  async execute({ company, role, url, type, sourceClass }) {
     const loaded = requireDossier(company, role);
     if (!loaded.ok) return loaded;
     const started = beginPage(loaded.dossier);
@@ -23,6 +24,7 @@ export default defineTool({
     const saved = addSource(started.dossier, {
       url: page.url,
       type,
+      sourceClass,
       title: page.title,
       text: page.text,
     });

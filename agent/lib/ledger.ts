@@ -1,4 +1,4 @@
-import type { Claim, Dossier, Person, PersonOrigin, Seed, Source, SourceType } from "./types.ts";
+import type { Claim, ClaimScope, Dossier, Person, PersonOrigin, Seed, Source, SourceClass, SourceType } from "./types.ts";
 import { MAX_ANSWER_CLAIMS, MAX_PAGES, MAX_QUERIES } from "./types.ts";
 import { collapse, containsQuote, mentionsCompany, overlapScore, slugify, uncoveredWord, uniqueStrings } from "./text.ts";
 
@@ -68,9 +68,30 @@ export function beginPage(dossier: Dossier): { ok: true; dossier: Dossier } | { 
   return { ok: true, dossier: { ...dossier, pages: dossier.pages + 1 } };
 }
 
+export function sourceClassOf(source: Source): SourceClass {
+  if (source.sourceClass) return source.sourceClass;
+  if (source.type === "posting") return "posting";
+  if (source.type === "search-snippet") return "pointer";
+  return "primary";
+}
+
+function defaultClass(type: SourceType, sourceClass?: SourceClass): SourceClass {
+  if (sourceClass) return sourceClass;
+  if (type === "posting") return "posting";
+  if (type === "search-snippet") return "pointer";
+  return "primary";
+}
+
+export function scopeFor(source: Source, requested?: ClaimScope): ClaimScope {
+  const sourceClass = sourceClassOf(source);
+  if (sourceClass === "sibling" || sourceClass === "consumer") return "neighbor";
+  if (sourceClass === "posting" || source.type === "posting") return "posting";
+  return requested ?? "seat";
+}
+
 export function addSource(
   dossier: Dossier,
-  input: { url: string; type: SourceType; title: string; text: string; retrievedAt?: string },
+  input: { url: string; type: SourceType; title: string; text: string; retrievedAt?: string; sourceClass?: SourceClass },
 ): { ok: true; dossier: Dossier; source: Source } | { ok: false; error: string } {
   const url = input.url.trim();
   const text = collapse(input.text);
@@ -82,6 +103,7 @@ export function addSource(
     url,
     retrievedAt: input.retrievedAt ?? new Date().toISOString(),
     type: input.type,
+    sourceClass: defaultClass(input.type, input.sourceClass),
     title: collapse(input.title) || url,
     text,
   };
@@ -103,6 +125,7 @@ export function addClaim(
     quote?: string;
     locator?: string;
     basedOn?: string[];
+    scope?: ClaimScope;
   },
 ): { ok: true; dossier: Dossier; claim: Claim } | { ok: false; error: string } {
   const item = seedItem(dossier.seed, input.seedItem);
@@ -120,6 +143,7 @@ export function addClaim(
       quote: "",
       locator: "",
       basedOn: [],
+      scope: "seat",
     };
     return { ok: true, dossier: { ...dossier, claims: [...dossier.claims, claim] }, claim };
   }
@@ -127,6 +151,16 @@ export function addClaim(
   if (input.status === "observed") {
     const source = dossier.sources.find((candidate) => candidate.id === input.sourceId);
     if (!source) return { ok: false, error: "Observed claims need a source id from a fetched page or a stored snippet." };
+    const sourceClass = sourceClassOf(source);
+    if (sourceClass === "pointer" || sourceClass === "reject" || source.type === "search-snippet") {
+      return { ok: false, error: "A pointer, a reject, or a search snippet cannot support a quote. Follow an official URL, or drop the page." };
+    }
+    if ((sourceClass === "sibling" || sourceClass === "consumer") && input.scope === "seat") {
+      return { ok: false, error: "A sibling or consumer page cannot be stored as this seat. Use scope neighbor." };
+    }
+    if ((sourceClass === "posting" || source.type === "posting") && input.scope === "seat") {
+      return { ok: false, error: "A job posting is a wish. Store it as scope posting, not as what the team does." };
+    }
     const quote = collapse(input.quote ?? "");
     if (!containsQuote(source.text, quote)) {
       return { ok: false, error: "The quote is not a contiguous passage in that source, or it is shorter than 12 characters." };
@@ -149,6 +183,7 @@ export function addClaim(
       quote,
       locator: collapse(input.locator ?? ""),
       basedOn: [],
+      scope: scopeFor(source, input.scope),
     };
     return { ok: true, dossier: { ...dossier, claims: [...dossier.claims, claim] }, claim };
   }
@@ -167,6 +202,10 @@ export function addClaim(
   if (stranger) {
     return { ok: false, error: `The inference uses "${stranger}", which is not in the cited claims or the seed.` };
   }
+  const citedScopes = cited.map((claim) => claim.scope ?? "seat");
+  if (input.scope === "seat" && citedScopes.some((scope) => scope !== "seat")) {
+    return { ok: false, error: "An inference about this seat can only cite seat claims." };
+  }
   const claim: Claim = {
     id: nextId("c", dossier.claims.length),
     status: "inferred",
@@ -176,6 +215,7 @@ export function addClaim(
     quote: "",
     locator: "",
     basedOn: cited.map((itemClaim) => itemClaim.id),
+    scope: input.scope ?? "seat",
   };
   return { ok: true, dossier: { ...dossier, claims: [...dossier.claims, claim] }, claim };
 }
@@ -253,13 +293,39 @@ export function addPerson(
   return { ok: true, dossier: { ...working, people: [...working.people, person] }, person };
 }
 
+const TRANSCRIPT_CHARS = 5000;
+
+export function absorptionGaps(dossier: Dossier): string[] {
+  const gaps: string[] = [];
+  const talks = dossier.sources.filter((source) => source.type === "talk");
+  const transcript = talks.some((source) => source.text.length >= TRANSCRIPT_CHARS || /transcript/i.test(source.title));
+  if (talks.length > 0 && !transcript) {
+    gaps.push("INCOMPLETE: a talk was stored and its transcript was not.");
+  }
+  const postings = dossier.sources.filter((source) => source.type === "posting" || sourceClassOf(source) === "posting");
+  const siblings = dossier.sources.filter((source) => sourceClassOf(source) === "sibling");
+  if (dossier.seed.team && postings.length + siblings.length < 2) {
+    gaps.push("No second posting under this org string was stored. Sibling teams are an absence, not this seat.");
+  }
+  return gaps;
+}
+
 export function renderBrief(dossier: Dossier): string {
   const { seed } = dossier;
+  const gaps = absorptionGaps(dossier);
   const lines: string[] = [
     `# Dossier: ${seed.company} — ${seed.role}`,
     `Team: ${seed.team || "not named"}`,
     `Run: ${dossier.committedAt || dossier.createdAt}`,
     `Sources: ${dossier.sources.length} · Claims: ${dossier.claims.length} · People: ${dossier.people.length} · Queries: ${dossier.queries} · Pages: ${dossier.pages}`,
+    "",
+    "## Absorption",
+    gaps.length === 0 ? "Required slots that this run can check are stored." : gaps.map((gap) => `- ${gap}`).join("\n"),
+    "",
+    "## How to write the brief",
+    "The reader is a new engineer. Explain the business once, then the system, in short sentences.",
+    "A posting claim is the requisition. A neighbor claim names the other team and keeps that team's numbers.",
+    "If Absorption says INCOMPLETE, say a talk was stored without its transcript. Do not invent the missing page.",
     "",
     "## Glossary",
   ];
@@ -276,7 +342,7 @@ export function renderBrief(dossier: Dossier): string {
     const related = dossier.claims.filter((claim) => claim.seedItem === item);
     if (related.length === 0) lines.push("- missing");
     for (const claim of related) {
-      lines.push(`- ${claim.id} ${claim.status}: ${claim.statement}`);
+      lines.push(`- ${claim.id} ${claim.status} ${claim.scope ?? "seat"}: ${claim.statement}`);
       if (claim.quote) lines.push(`  quote: ${claim.quote}`);
       const source = dossier.sources.find((candidate) => candidate.id === claim.sourceId);
       if (source) lines.push(`  source: ${source.url}`);
@@ -289,7 +355,7 @@ export function renderBrief(dossier: Dossier): string {
   lines.push(observed.length === 0 ? "No observed claims." : "");
   for (const claim of observed) {
     const source = dossier.sources.find((candidate) => candidate.id === claim.sourceId);
-    lines.push(`- ${claim.id}: ${claim.statement}`);
+    lines.push(`- ${claim.id} ${claim.scope ?? "seat"}: ${claim.statement}`);
     if (source) lines.push(`  source: ${source.url}`);
   }
 

@@ -2,9 +2,9 @@
 
 An eve agent you point at any company and any job description. It returns a cited public brief for that role.
 
-It hunts the company site, the company's own job posts, the company's code org, and talks whose speakers are named as employees. Claims stay in a ledger. A quote has to appear on the stored page. A technology or responsibility with no page becomes an unknown. Recaps, fan repos, and unaffiliated blogs do not count.
+It hunts the company site, sibling engineering postings, talks and their transcripts, and, for a regulated firm, order-handling policies and exchange settlements. Claims stay in a ledger. A quote has to appear on the stored page. A technology named only on the requisition stays a wish. A settlement about one desk stays on that desk.
 
-The brief opens with whether the public record is worth reading. Then it answers a new engineer: the mission, why the work matters, and the path from the moment the work exists to the moment a customer is done. A missing step stays on that path. A guess is labeled. The people table uses the title and date the page actually gives.
+The brief is for a new engineer on the team. Short sentences. The business first, then the system. A talk without its transcript is marked incomplete. No script for what to say.
 
 ## Run
 

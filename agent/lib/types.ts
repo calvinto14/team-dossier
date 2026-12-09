@@ -14,6 +14,14 @@ export const SOURCE_TYPES = [
 
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
+export const SOURCE_CLASSES = ["primary", "sibling", "consumer", "pointer", "reject", "posting"] as const;
+
+export type SourceClass = (typeof SOURCE_CLASSES)[number];
+
+export const CLAIM_SCOPES = ["seat", "neighbor", "posting"] as const;
+
+export type ClaimScope = (typeof CLAIM_SCOPES)[number];
+
 export type Seed = {
   company: string;
   role: string;
@@ -28,6 +36,7 @@ export type Source = {
   url: string;
   retrievedAt: string;
   type: SourceType;
+  sourceClass: SourceClass;
   title: string;
   text: string;
 };
@@ -43,6 +52,7 @@ export type Claim = {
   quote: string;
   locator: string;
   basedOn: string[];
+  scope: ClaimScope;
 };
 
 export type PersonOrigin = "page" | "search-snippet";

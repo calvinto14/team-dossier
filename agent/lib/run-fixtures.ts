@@ -193,6 +193,67 @@ export function runFixtures(): string[] {
   });
   check("people", strayTopic.ok === false, "a snippet person was stored with a topic the snippet does not contain");
 
+  const postingText = "Northwind is hiring for Billing. Experience with Kafka is required on this requisition.";
+  const posting = source(northwind(), "https://northwind.example/jobs/billing", "posting", "Billing role", postingText);
+  const wish = addClaim(posting.dossier, {
+    status: "observed",
+    seedItem: "Kafka",
+    sourceId: posting.source.id,
+    quote: "Experience with Kafka is required",
+    statement: "Experience with Kafka is required",
+    scope: "seat",
+  });
+  check("posting", wish.ok === false, "a requisition was stored as what the team does");
+  const wishStored = addClaim(posting.dossier, {
+    status: "observed",
+    seedItem: "Kafka",
+    sourceId: posting.source.id,
+    quote: "Experience with Kafka is required",
+    statement: "Experience with Kafka is required",
+  });
+  check("posting", wishStored.ok && wishStored.claim.scope === "posting", wishStored.ok ? "posting claim was not scoped as a wish" : wishStored.error);
+
+  const siblingText = "Northwind Valorant analytics uses Kafka for telemetry beside the Billing platform.";
+  const siblingSaved = addSource(northwind(), {
+    url: "https://northwind.example/jobs/valorant",
+    type: "posting",
+    sourceClass: "sibling",
+    title: "Valorant data",
+    text: siblingText,
+    retrievedAt: "2026-12-05T00:00:00.000Z",
+  });
+  check("sibling", siblingSaved.ok, siblingSaved.ok ? "" : siblingSaved.error);
+  if (siblingSaved.ok) {
+    const stolen = addClaim(siblingSaved.dossier, {
+      status: "observed",
+      seedItem: "Kafka",
+      sourceId: siblingSaved.source.id,
+      quote: "Northwind Valorant analytics uses Kafka",
+      statement: "Northwind Valorant analytics uses Kafka",
+      scope: "seat",
+    });
+    check("sibling", stolen.ok === false, "a sibling page was stored as this seat");
+  }
+
+  const sessionText = "Northwind Billing will present Kafka at the summit. Session overview only.";
+  const session = source(northwind(), "https://talks.example/northwind-kafka", "talk", "Kafka session", sessionText);
+  let sessionDossier = session.dossier;
+  for (const seedItem of ["Kafka", "Flink", "Own the ingestion path", "ledger"]) {
+    const unknown = addClaim(sessionDossier, { status: "unknown", seedItem });
+    if (!unknown.ok) {
+      check("transcript", false, unknown.error);
+      break;
+    }
+    sessionDossier = unknown.dossier;
+  }
+  const sessionCommit = commitDossier(sessionDossier, "2026-12-05T00:00:00.000Z");
+  check("transcript", sessionCommit.ok === false || sessionCommit.ok, "session commit crashed");
+  if (sessionCommit.ok) {
+    check("transcript", sessionCommit.dossier.brief.includes("INCOMPLETE: a talk was stored and its transcript was not."), "a session blurb was treated as complete");
+  } else {
+    check("transcript", false, sessionCommit.failures.join(" "));
+  }
+
   return failures;
 }
 
@@ -203,5 +264,5 @@ if (entry && entry === fileURLToPath(import.meta.url)) {
     console.error(failures.join("\n"));
     process.exit(1);
   }
-  console.log("fixtures passed: covered, distractor, thin, closed, quote, budget, linkedin, people");
+  console.log("fixtures passed: covered, distractor, thin, closed, quote, budget, linkedin, people, posting, sibling, transcript");
 }
